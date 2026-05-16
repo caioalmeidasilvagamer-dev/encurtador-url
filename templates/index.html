@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encurtador de URL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <div class="pagina">
+        <h1 class="titulo-principal">Encurtador de URL</h1>
+        <p class="subtitulo">Cole qualquer link longo e gere um curto.</p>
+
+        <div class="caixa-formulario">
+            <input class="campo-url" type="text" id="url-input" placeholder="https://seusite.com/pagina-muito-longa...">
+            <button class="botao-encurtar" onclick="encurtar(event)">Encurtar</button>
+        </div>
+
+        <div class="caixa-resultado" id="caixa-resultado" style="display:none">
+            <div>
+                <p class="label-resultado">Link curto gerado</p>
+                <p class="link-gerado" id="link-gerado"></p>
+            </div>
+            <button class="botao-copiar" onclick="copiar()">Copiar</button>
+        </div>
+
+        <p class="titulo-historico">Histórico</p>
+        <div class="caixa-historico" id="caixa-historico">
+            {% if links %}
+                {% for link in links %}
+                <div class="linha-link">
+                    <span class="codinome">/{{ link[0] }}</span>
+                    <span class="url-original" title="{{ link[1] }}">{{ link[1] }}</span>
+                    <span class="data-criacao">{{ link[2] }}</span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="historico-vazio">Nenhum link encurtado ainda.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+    async function encurtar(event) {
+    event.preventDefault()
+    const url = document.getElementById('url-input').value
+    if (!url) return
+
+    const res = await fetch('/encurtar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url_longa: url })
+    })
+    const data = await res.json()
+
+    document.getElementById('link-gerado').textContent = data.link_curto
+    document.getElementById('caixa-resultado').style.display = 'flex'
+    document.getElementById('url-input').value = ''
+    atualizarHistorico()
+}
+
+async function atualizarHistorico() {
+    const res = await fetch('/links')
+    const links = await res.json()
+    const caixa = document.getElementById('caixa-historico')
+
+    if (links.length === 0) {
+        caixa.innerHTML = '<p class="historico-vazio">Nenhum link encurtado ainda.</p>'
+        return
+    }
+
+    caixa.innerHTML = links.map(link => `
+    <div class="linha-link">
+        <span class="codinome">/${link.codinome}</span>
+        <span class="url-original" title="${link.url}">${link.url}</span>
+        <span class="data-criacao">${link.data}</span>
+    </div>
+`).join('')
+}
+
+    function copiar() {
+    const link = document.getElementById('link-gerado').textContent
+    navigator.clipboard.writeText(link)
+    const btn = document.querySelector('.botao-copiar')
+    btn.textContent = 'Copiado!'
+    setTimeout(() => btn.textContent = 'Copiar', 2000)
+}
+    </script>
+
+</body>
+</html>
